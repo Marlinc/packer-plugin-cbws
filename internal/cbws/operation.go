@@ -13,11 +13,15 @@ import (
 	"cloud.google.com/go/longrunning/autogen/longrunningpb"
 	"github.com/google/uuid"
 	computepb "go.cbws.cloud/api/compute/v1alpha1"
+	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/metadata"
+	"google.golang.org/grpc/status"
 	"google.golang.org/protobuf/types/known/durationpb"
 )
 
-const waitTimeout = time.Minute
+// waitTimeout is how long one WaitOperation call may block on the server. It
+// stays below the client's per-call deadline for the operations service.
+const waitTimeout = 25 * time.Second
 
 // WithIdempotencyKey adds a new Idempotency-Key to the outgoing metadata.
 func WithIdempotencyKey(ctx context.Context) context.Context {
@@ -40,6 +44,12 @@ func WaitOperation(ctx context.Context, ops longrunningpb.OperationsClient, op *
 			Timeout: durationpb.New(waitTimeout),
 		})
 		if err != nil {
+			// A single call timing out or hitting a transient error just means
+			// asking again, as long as the caller's context has time left.
+			if code := status.Code(err); (code == codes.DeadlineExceeded || code == codes.Unavailable) && ctx.Err() == nil {
+				time.Sleep(time.Second)
+				continue
+			}
 			return op, fmt.Errorf("waiting for %s: %w", op.GetName(), err)
 		}
 		op = next

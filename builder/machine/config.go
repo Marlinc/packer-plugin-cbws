@@ -24,7 +24,11 @@ import (
 	"github.com/marlinc/packer-plugin-cbws/internal/cbws"
 )
 
-var machineIDPattern = regexp.MustCompile(`^[a-zA-Z0-9-]*[a-zA-Z0-9]$`)
+var (
+	machineIDPattern = regexp.MustCompile(`^[a-zA-Z0-9-]*[a-zA-Z0-9]$`)
+	imageIDPattern   = regexp.MustCompile(`^[a-z][a-zA-Z0-9-.]*[a-zA-Z0-9]$`)
+	familyPattern    = regexp.MustCompile(`^projects/[^/]+/families/[^/]+$`)
+)
 
 type Config struct {
 	common.PackerConfig `mapstructure:",squash"`
@@ -46,13 +50,20 @@ type Config struct {
 	UserData string `mapstructure:"user_data" required:"false"`
 	// Path to a file containing cloud-init userdata.
 	UserDataFile string `mapstructure:"user_data_file" required:"false"`
-	// Name of the resulting image. Defaults to `packer-{{timestamp}}`.
+	// Name of the resulting image, without the `projects/<project>/images/`
+	// prefix. Defaults to `packer-{{timestamp}}`.
 	ImageName string `mapstructure:"image_name" required:"false"`
-	// Run the build without creating an image. Currently required, as the
-	// compute API can't create images yet.
+	// Image family to add the image to, e.g.
+	// `projects/my-project/families/my-app`. The family is created if it
+	// doesn't exist yet.
+	ImageFamily string `mapstructure:"image_family" required:"false"`
+	// Run the build without creating an image, e.g. to test provisioners.
 	SkipCreateImage bool `mapstructure:"skip_create_image" required:"false"`
 	// Timeout for each machine operation. Defaults to `10m`.
 	StateTimeout time.Duration `mapstructure:"state_timeout" required:"false"`
+	// Timeout for creating the image. Copying the disk can take several
+	// minutes per GB. Defaults to `1h`.
+	ImageTimeout time.Duration `mapstructure:"image_timeout" required:"false"`
 
 	ctx interpolate.Context
 }
@@ -86,8 +97,17 @@ func (c *Config) Prepare(raws ...interface{}) ([]string, error) {
 		}
 		c.ImageName = name
 	}
+	if !imageIDPattern.MatchString(c.ImageName) {
+		errs = packersdk.MultiErrorAppend(errs, fmt.Errorf("invalid image_name %q: it must start with a lowercase letter, contain only letters, digits, hyphens and dots, and end with a letter or digit", c.ImageName))
+	}
+	if c.ImageFamily != "" && !familyPattern.MatchString(c.ImageFamily) {
+		errs = packersdk.MultiErrorAppend(errs, fmt.Errorf("invalid image_family %q: use projects/<project>/families/<family>", c.ImageFamily))
+	}
 	if c.StateTimeout == 0 {
 		c.StateTimeout = 10 * time.Minute
+	}
+	if c.ImageTimeout == 0 {
+		c.ImageTimeout = time.Hour
 	}
 
 	if c.MachineType == "" {
@@ -112,10 +132,6 @@ func (c *Config) Prepare(raws ...interface{}) ([]string, error) {
 		errs = packersdk.MultiErrorAppend(errs, errors.New("ssh_username is required, e.g. \"ubuntu\""))
 	}
 	errs = packersdk.MultiErrorAppend(errs, c.Comm.Prepare(&c.ctx)...)
-
-	if !c.SkipCreateImage {
-		errs = packersdk.MultiErrorAppend(errs, errors.New("creating images is not supported yet, set skip_create_image = true"))
-	}
 
 	if errs != nil && len(errs.Errors) > 0 {
 		return nil, errs

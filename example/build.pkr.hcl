@@ -28,8 +28,7 @@ source "cbws-machine" "ubuntu" {
   machine_type = var.machine_type
   source_image = data.cbws-image.ubuntu.name
   ssh_username = "ubuntu"
-
-  skip_create_image = true
+  image_name   = "example-{{timestamp}}"
 }
 
 build {
