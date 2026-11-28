@@ -1,0 +1,62 @@
+name: e2e
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: e2e-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  build:
+    # Pull requests from forks don't get an OIDC token.
+    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      id-token: write
+    env:
+      MACHINE_NAME: packer-e2e-${{ github.run_id }}-${{ github.run_attempt }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - uses: actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e # v7.0.0
+        with:
+          go-version-file: go.mod
+
+      - uses: hashicorp/setup-packer@ce93c3c08a6c2ff2275bf4b54ff0d9a75f6c9789 # v3.4.0
+
+      - uses: Marlinc/cbws-auth-action@81f1f1e46e88155dad88ba4ede3b1c4a2f19eceb # v0.1.0
+        with:
+          workload-identity-provider: ${{ vars.CBWS_PROVIDER }}
+          service-account: ${{ vars.CBWS_SERVICE_ACCOUNT }}
+          project: ${{ vars.CBWS_PROJECT }}
+          install-cli: "true"
+
+      - name: Install plugin
+        run: make dev
+
+      - name: Build
+        working-directory: e2e
+        run: |
+          set -o pipefail
+          packer build -color=false -var "machine_name=${MACHINE_NAME}" . | tee build.log
+
+      - name: Provisioner ran
+        working-directory: e2e
+        run: grep -q e2e-provisioner-ran build.log
+
+      # Packer deletes the machine itself, also when the build fails. This catches a cancelled job.
+      - name: Clean up machine
+        if: always()
+        run: |
+          if cbws -p "$CBWS_PROJECT" compute machines get "$MACHINE_NAME" >/dev/null 2>&1; then
+            cbws -p "$CBWS_PROJECT" compute machines delete "$MACHINE_NAME"
+          fi

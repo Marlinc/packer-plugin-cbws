@@ -102,6 +102,10 @@ make dev       # install the local build into Packer
 
 `make testacc` runs the example against the real API, which creates (and deletes) a machine.
 
+The `e2e` workflow does the same on GitHub with [`e2e/build.pkr.hcl`](e2e/build.pkr.hcl). It
+authenticates with [CBWS auth](https://github.com/marketplace/actions/cbws-auth) and needs the
+repository variables `CBWS_PROVIDER`, `CBWS_SERVICE_ACCOUNT` and `CBWS_PROJECT`.
+
 ## License
 
 [Mozilla Public License 2.0](LICENSE)
