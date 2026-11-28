@@ -1,0 +1,18 @@
+<!-- Code generated from the comments of the Config struct in builder/machine/config.go; DO NOT EDIT MANUALLY -->
+
+- `machine_name` (string) - Name of the build machine. Defaults to `packer-<uuid>`.
+
+- `hostname` (string) - Hostname of the build machine. Defaults to the machine name.
+
+- `user_data` (string) - Cloud-init userdata for the build machine.
+
+- `user_data_file` (string) - Path to a file containing cloud-init userdata.
+
+- `image_name` (string) - Name of the resulting image. Defaults to `packer-{{timestamp}}`.
+
+- `skip_create_image` (bool) - Run the build without creating an image. Currently required, as the
+  compute API can't create images yet.
+
+- `state_timeout` (duration string | ex: "1h5m2s") - Timeout for each machine operation. Defaults to `10m`.
+
+<!-- End of code generated from the comments of the Config struct in builder/machine/config.go; -->

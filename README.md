@@ -1,0 +1,107 @@
+# Packer Plugin for CBWS
+
+Packer plugin for building machine images on CBWS compute.
+
+- `cbws-machine` builder: starts a machine, runs your provisioners over SSH and removes the machine afterwards.
+- `cbws-image` data source: looks up an image, or the current image of an image family.
+
+> **Note:** the compute API can't create images yet, so the builder doesn't produce an image for now and
+> `skip_create_image = true` is required. This is useful to develop and test provisioners until image
+> creation is available.
+
+## Installation
+
+```hcl
+packer {
+  required_plugins {
+    cbws = {
+      version = ">= 0.1.0"
+      source  = "github.com/marlinc/cbws"
+    }
+  }
+}
+```
+
+Then run `packer init`.
+
+## Authentication
+
+Set the project with `project` or `CBWS_PROJECT`. Credentials are picked up the same way as the `cbws` CLI:
+
+- `CBWS_ACCESS_TOKEN`
+- `CBWS_CREDENTIALS`, pointing to a service account key file
+- `~/.config/cbws/credentials.json`
+- your `cbws` CLI login
+
+You can also set `credentials_file` or `access_token` in the template.
+
+## Usage
+
+```hcl
+data "cbws-image" "ubuntu" {
+  family       = "projects/undercloud/families/ubuntu-2404-lts"
+  machine_type = "zones/nl-ein-1/types/g4.2"
+}
+
+source "cbws-machine" "ubuntu" {
+  machine_type      = "zones/nl-ein-1/types/g4.2"
+  source_image      = data.cbws-image.ubuntu.name
+  ssh_username      = "ubuntu"
+  skip_create_image = true
+}
+
+build {
+  sources = ["source.cbws-machine.ubuntu"]
+
+  provisioner "shell" {
+    inline = ["cloud-init status --wait", "sudo apt-get update"]
+  }
+}
+```
+
+See [`example/`](example) for a complete template.
+
+### `cbws-machine`
+
+| Option | Description |
+|---|---|
+| `project` | Project to build in. Defaults to `CBWS_PROJECT`. |
+| `machine_type` (required) | E.g. `zones/nl-ein-1/types/g4.2`, or `machineTypes/g4.2` to let CBWS pick a zone. |
+| `source_image` (required) | An image (`projects/<p>/images/<name>`) or an image family (`projects/<p>/families/<name>`). |
+| `ssh_username` (required) | The default user of the image, e.g. `ubuntu` or `debian`. |
+| `machine_name` | Defaults to `packer-<uuid>`. |
+| `hostname` | Defaults to the machine name. |
+| `user_data` / `user_data_file` | Cloud-init userdata. The SSH key for Packer is merged into it. |
+| `image_name` | Defaults to `packer-{{timestamp}}`. |
+| `skip_create_image` | Don't create an image. Required for now. |
+| `state_timeout` | Timeout for machine operations. Defaults to `10m`. |
+| `credentials_file`, `access_token`, `compute_endpoint` | Override credentials or the API endpoint. |
+
+All the usual [SSH communicator](https://developer.hashicorp.com/packer/docs/communicators/ssh) options work as well.
+
+### `cbws-image`
+
+| Option | Description |
+|---|---|
+| `image` | Full image name. |
+| `family` | Full image family name. Needs `machine_type`. |
+| `machine_type` | Machine type to pick the family's image for. |
+
+Outputs `name`, `parent` and `family`.
+
+## Development
+
+Requires Go 1.26.11 or newer.
+
+```sh
+make build     # build the plugin
+make test      # unit tests
+make generate  # regenerate HCL2 specs and docs after changing a config struct
+make dev       # install the local build into Packer
+```
+
+`make testacc` runs the example against the real API, which creates (and deletes) a machine.
+
+## License
+
+TBD

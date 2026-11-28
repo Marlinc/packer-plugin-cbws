@@ -1,0 +1,6 @@
+/packer-plugin-cbws
+/dist/
+/.idea/
+*.pem
+packer_cache/
+crash.log
