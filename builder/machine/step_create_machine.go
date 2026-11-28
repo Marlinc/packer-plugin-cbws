@@ -71,6 +71,7 @@ func (s *stepCreateMachine) Run(ctx context.Context, state multistep.StateBag) m
 	}
 	s.machineName = name
 	state.Put(stateMachine, name)
+	ui.Message(fmt.Sprintf("Waiting for %s...", op.GetName()))
 
 	waitCtx, cancel := context.WithTimeout(ctx, c.StateTimeout)
 	defer cancel()
