@@ -104,4 +104,4 @@ make dev       # install the local build into Packer
 
 ## License
 
-TBD
+[Mozilla Public License 2.0](LICENSE)
