@@ -43,6 +43,11 @@ build {
   provisioner "shell" {
     inline = [
       "test \"$(cat /etc/packer-e2e)\" = '${var.marker}'",
+      # The build machine's SSH keys must not be in the image.
+      "test -s /etc/packer-e2e-build-keys",
+      "grep -q packer_ /etc/packer-e2e-build-keys",
+      # Not "! grep": sh -e ignores the exit status of a command starting with "!".
+      "if sudo grep -hF -f /etc/packer-e2e-build-keys ~/.ssh/authorized_keys /root/.ssh/authorized_keys 2>/dev/null; then echo 'build key found in image'; exit 1; fi",
       "echo e2e-image-verified",
     ]
   }

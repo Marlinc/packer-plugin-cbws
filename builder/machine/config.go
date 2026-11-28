@@ -131,6 +131,11 @@ func (c *Config) Prepare(raws ...interface{}) ([]string, error) {
 	if (c.Comm.Type == "ssh" || c.Comm.Type == "") && c.Comm.SSHUsername == "" {
 		errs = packersdk.MultiErrorAppend(errs, errors.New("ssh_username is required, e.g. \"ubuntu\""))
 	}
+	// The SSH key is installed with this name as its comment, so that
+	// ssh_clear_authorized_keys can find and remove it before the image is made.
+	if c.Comm.SSHTemporaryKeyPairName == "" {
+		c.Comm.SSHTemporaryKeyPairName = "packer_" + uuid.TimeOrderedUUID()
+	}
 	errs = packersdk.MultiErrorAppend(errs, c.Comm.Prepare(&c.ctx)...)
 
 	if errs != nil && len(errs.Errors) > 0 {

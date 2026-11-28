@@ -31,6 +31,9 @@ source "cbws-machine" "e2e" {
   source_image = data.cbws-image.ubuntu.name
   ssh_username = "ubuntu"
   image_name   = var.image_name
+
+  # Remove the build's SSH key from authorized_keys before the image is made.
+  ssh_clear_authorized_keys = true
 }
 
 build {
@@ -42,6 +45,8 @@ build {
       "uname -a",
       # Checked by verify/ on a machine booted from the image.
       "echo '${var.image_name}' | sudo tee /etc/packer-e2e",
+      # The build's keys, which verify/ checks are gone from the image.
+      "sudo cat ~/.ssh/authorized_keys /root/.ssh/authorized_keys 2>/dev/null | grep -E '^(ssh-|ecdsa-)|packer_' | sudo tee /etc/packer-e2e-build-keys",
       "sync",
       "echo e2e-provisioner-ran",
     ]

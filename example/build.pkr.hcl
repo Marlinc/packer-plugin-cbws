@@ -29,6 +29,9 @@ source "cbws-machine" "ubuntu" {
   source_image = data.cbws-image.ubuntu.name
   ssh_username = "ubuntu"
   image_name   = "example-{{timestamp}}"
+
+  # Remove the build's SSH key before the image is made.
+  ssh_clear_authorized_keys = true
 }
 
 build {

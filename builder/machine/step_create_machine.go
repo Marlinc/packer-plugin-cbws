@@ -6,9 +6,12 @@ package machine
 
 import (
 	"context"
+	"errors"
 	"fmt"
+	"log"
 	"os"
 	"strings"
+	"time"
 
 	"github.com/hashicorp/packer-plugin-sdk/multistep"
 	packersdk "github.com/hashicorp/packer-plugin-sdk/packer"
@@ -39,12 +42,13 @@ func (s *stepCreateMachine) Run(ctx context.Context, state multistep.StateBag) m
 		userData = string(data)
 	}
 
+	key := authorizedKeyLine(string(c.Comm.SSHPublicKey), c.Comm.SSHTemporaryKeyPairName)
 	var sshKeys []string
-	if key := strings.TrimSpace(string(c.Comm.SSHPublicKey)); key != "" {
+	if key != "" {
 		sshKeys = append(sshKeys, key)
 	}
 
-	userData, warning, err := buildUserData(userData, string(c.Comm.SSHPublicKey))
+	userData, warning, err := buildUserData(userData, key)
 	if err != nil {
 		return halt(state, ui, err)
 	}
@@ -104,6 +108,21 @@ func (s *stepCreateMachine) Run(ctx context.Context, state multistep.StateBag) m
 	return multistep.ActionContinue
 }
 
+// authorizedKeyLine returns the public key as an authorized_keys line with
+// name as its comment, replacing any comment it had. Packer's
+// ssh_clear_authorized_keys removes the lines that end in that name.
+func authorizedKeyLine(publicKey, name string) string {
+	fields := strings.Fields(publicKey)
+	if len(fields) < 2 {
+		return strings.TrimSpace(publicKey)
+	}
+	line := fields[0] + " " + fields[1]
+	if name != "" {
+		line += " " + name
+	}
+	return line
+}
+
 // connectAddress prefers IPv4 and falls back to IPv6.
 func connectAddress(machine *computepb.Machine) string {
 	if v4 := machine.GetAddress(); v4 != "" {
@@ -127,16 +146,63 @@ func (s *stepCreateMachine) Cleanup(state multistep.StateBag) {
 	defer cancel()
 
 	ui.Say(fmt.Sprintf("Deleting machine %s...", s.machineName))
-	op, err := client.UnderlyingClient().DeleteMachine(cbws.WithIdempotencyKey(ctx), &computepb.DeleteMachineRequest{Name: s.machineName})
-	if status.Code(err) == codes.NotFound {
+	err := retry(ctx, deleteAttempts, func() error { return deleteMachine(ctx, client, s.machineName) })
+	if err == nil {
 		return
 	}
-	if err == nil {
-		_, err = cbws.WaitOperation(ctx, client.Longrunning(), op)
+
+	// A machine that is left behind keeps costing money, so fail the build
+	// instead of only printing the error.
+	err = fmt.Errorf("could not delete build machine %s, please delete it manually: %w", s.machineName, err)
+	if image, ok := state.GetOk(stateImage); ok {
+		err = fmt.Errorf("image %s was created, but %w", image, err)
+	}
+	ui.Error(err.Error())
+	if prev, ok := state.GetOk("error"); ok {
+		err = errors.Join(prev.(error), err)
+	}
+	state.Put("error", err)
+}
+
+func deleteMachine(ctx context.Context, client *computesdk.Client, name string) error {
+	op, err := client.UnderlyingClient().DeleteMachine(cbws.WithIdempotencyKey(ctx), &computepb.DeleteMachineRequest{Name: name})
+	if status.Code(err) == codes.NotFound {
+		return nil
 	}
 	if err != nil {
-		ui.Error(fmt.Sprintf("Error deleting machine %s, please delete it manually: %s", s.machineName, err))
+		return err
 	}
+	_, err = cbws.WaitOperation(ctx, client.Longrunning(), op)
+	return err
+}
+
+const deleteAttempts = 3
+
+// retryDelay is the pause after the first failed attempt; it doubles after
+// each next one.
+var retryDelay = 10 * time.Second
+
+// retry calls fn up to attempts times until it succeeds or ctx is done, and
+// returns the last error.
+func retry(ctx context.Context, attempts int, fn func() error) error {
+	delay := retryDelay
+	var err error
+	for i := 0; i < attempts; i++ {
+		if err = fn(); err == nil {
+			return nil
+		}
+		if i == attempts-1 {
+			break
+		}
+		log.Printf("[INFO] cbws: attempt %d/%d failed, retrying in %s: %s", i+1, attempts, delay, err)
+		select {
+		case <-ctx.Done():
+			return err
+		case <-time.After(delay):
+		}
+		delay *= 2
+	}
+	return err
 }
 
 func halt(state multistep.StateBag, ui packersdk.Ui, err error) multistep.StepAction {
