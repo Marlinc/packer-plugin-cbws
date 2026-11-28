@@ -40,6 +40,9 @@ build {
     inline = [
       "cloud-init status --wait",
       "uname -a",
+      # Checked by verify/ on a machine booted from the image.
+      "echo '${var.image_name}' | sudo tee /etc/packer-e2e",
+      "sync",
       "echo e2e-provisioner-ran",
     ]
   }

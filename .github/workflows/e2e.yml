@@ -61,10 +61,28 @@ jobs:
         working-directory: e2e
         run: grep -qF "Image projects/${CBWS_PROJECT}/images/${IMAGE_NAME} is ready" build.log
 
+      - name: Verify image
+        working-directory: e2e/verify
+        env:
+          PACKER_LOG: "1"
+          PACKER_LOG_PATH: ${{ runner.temp }}/packer-verify-debug.log
+        run: |
+          set -o pipefail
+          packer build -color=false -timestamp-ui \
+            -var "machine_name=${MACHINE_NAME}-verify" \
+            -var "image=projects/${CBWS_PROJECT}/images/${IMAGE_NAME}" \
+            -var "marker=${IMAGE_NAME}" \
+            . | tee verify.log
+          grep -q e2e-image-verified verify.log
+
       - name: API calls and operations
         if: always()
         run: |
-          grep -hE '\[(DEBUG|INFO)\] cbws:' "${RUNNER_TEMP}/packer-debug.log" | sed -E 's/^.*\[(DEBUG|INFO)\] cbws: //' || true
+          for f in packer-debug.log packer-verify-debug.log; do
+            [ -f "${RUNNER_TEMP}/${f}" ] || continue
+            echo "== ${f}"
+            grep -hE '\[(DEBUG|INFO)\] cbws:' "${RUNNER_TEMP}/${f}" | sed -E 's/^.*\[(DEBUG|INFO)\] cbws: //' || true
+          done
 
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()
@@ -72,17 +90,21 @@ jobs:
           name: packer-log-${{ github.run_attempt }}
           path: |
             ${{ runner.temp }}/packer-debug.log
+            ${{ runner.temp }}/packer-verify-debug.log
             e2e/build.log
+            e2e/verify/verify.log
           retention-days: 7
           if-no-files-found: ignore
 
-      # Packer deletes the machine itself, also when the build fails. This catches a cancelled job.
-      - name: Clean up machine
+      # Packer deletes the machines itself, also when a build fails. This catches a cancelled job.
+      - name: Clean up machines
         if: always()
         run: |
-          if cbws -p "$CBWS_PROJECT" compute machines get "$MACHINE_NAME" >/dev/null 2>&1; then
-            cbws -p "$CBWS_PROJECT" compute machines delete "$MACHINE_NAME"
-          fi
+          for m in "$MACHINE_NAME" "${MACHINE_NAME}-verify"; do
+            if cbws -p "$CBWS_PROJECT" compute machines get "$m" >/dev/null 2>&1; then
+              cbws -p "$CBWS_PROJECT" compute machines delete "$m"
+            fi
+          done
 
       - name: Clean up image
         if: always()
