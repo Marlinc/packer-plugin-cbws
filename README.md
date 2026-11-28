@@ -48,6 +48,9 @@ source "cbws-machine" "ubuntu" {
   ssh_username = "ubuntu"
   image_name   = "my-app-{{timestamp}}"
   image_family = "projects/my-project/families/my-app"
+
+  # Remove the build's SSH key before the image is made.
+  ssh_clear_authorized_keys = true
 }
 
 build {
