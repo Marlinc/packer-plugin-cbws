@@ -18,12 +18,13 @@ jobs:
     # Pull requests from forks don't get an OIDC token.
     if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 60
     permissions:
       contents: read
       id-token: write
     env:
       MACHINE_NAME: packer-e2e-${{ github.run_id }}-${{ github.run_attempt }}
+      IMAGE_NAME: packer-e2e-${{ github.run_id }}-${{ github.run_attempt }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
@@ -50,11 +51,15 @@ jobs:
           PACKER_LOG_PATH: ${{ runner.temp }}/packer-debug.log
         run: |
           set -o pipefail
-          packer build -color=false -timestamp-ui -var "machine_name=${MACHINE_NAME}" . | tee build.log
+          packer build -color=false -timestamp-ui -var "machine_name=${MACHINE_NAME}" -var "image_name=${IMAGE_NAME}" . | tee build.log
 
       - name: Provisioner ran
         working-directory: e2e
         run: grep -q e2e-provisioner-ran build.log
+
+      - name: Image is ready
+        working-directory: e2e
+        run: grep -qF "Image projects/${CBWS_PROJECT}/images/${IMAGE_NAME} is ready" build.log
 
       - name: API calls and operations
         if: always()
@@ -78,3 +83,7 @@ jobs:
           if cbws -p "$CBWS_PROJECT" compute machines get "$MACHINE_NAME" >/dev/null 2>&1; then
             cbws -p "$CBWS_PROJECT" compute machines delete "$MACHINE_NAME"
           fi
+
+      - name: Clean up image
+        if: always()
+        run: go run ./e2e/delete-image "projects/${CBWS_PROJECT}/images/${IMAGE_NAME}"
