@@ -10,7 +10,7 @@ require (
 	github.com/zclconf/go-cty v1.20.0
 	go.cbws.cloud/api v0.121.1-0.20261128104047-c53384d374f0
 	go.cbws.cloud/sdk v0.34.0
-	golang.org/x/oauth2 v0.37.0
+	golang.org/x/oauth2 v0.38.0
 	google.golang.org/genproto/googleapis/rpc v0.0.0-20261019180522-ce908d29299b
 	google.golang.org/grpc v1.85.0
 	google.golang.org/protobuf v1.36.12
