@@ -28,11 +28,42 @@ Then run `packer init`.
 Set the project with `project` or `CBWS_PROJECT`. Credentials are picked up the same way as the `cbws` CLI:
 
 - `CBWS_ACCESS_TOKEN`
-- `CBWS_CREDENTIALS`, pointing to a service account key file
+- `CBWS_CREDENTIALS`, pointing to a credentials file: a service account key, or a workload identity
+  federation config such as the one written by [CBWS auth](https://github.com/marketplace/actions/cbws-auth)
 - `~/.config/cbws/credentials.json`
 - your `cbws` CLI login
 
 You can also set `credentials_file` or `access_token` in the template.
+
+### GitHub Actions
+
+With [CBWS auth](https://github.com/marketplace/actions/cbws-auth), a workflow authenticates through
+GitHub OIDC, so no service account key is stored in GitHub. The action sets `CBWS_CREDENTIALS` and
+`CBWS_PROJECT`, and the plugin picks both up without anything in the template:
+
+```yaml
+jobs:
+  image:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@v7
+      - uses: hashicorp/setup-packer@v3
+
+      - uses: Marlinc/cbws-auth-action@v0
+        with:
+          workload-identity-provider: ${{ vars.CBWS_PROVIDER }}
+          service-account: ${{ vars.CBWS_SERVICE_ACCOUNT }}
+          project: ${{ vars.CBWS_PROJECT }}
+
+      - run: packer init .
+      - run: packer build .
+```
+
+See the [CBWS auth README](https://github.com/Marlinc/cbws-auth-action#setting-up-cbws) for setting up
+the workload identity pool and service account.
 
 ## Usage
 
