@@ -7,10 +7,12 @@ package cbws
 import (
 	"context"
 	"fmt"
+	"log"
 	"time"
 
 	"cloud.google.com/go/longrunning/autogen/longrunningpb"
 	"github.com/google/uuid"
+	computepb "go.cbws.cloud/api/compute/v1alpha1"
 	"google.golang.org/grpc/metadata"
 	"google.golang.org/protobuf/types/known/durationpb"
 )
@@ -25,6 +27,9 @@ func WithIdempotencyKey(ctx context.Context) context.Context {
 // WaitOperation waits until op is done or ctx is cancelled, and returns an
 // error if the operation failed.
 func WaitOperation(ctx context.Context, ops longrunningpb.OperationsClient, op *longrunningpb.Operation) (*longrunningpb.Operation, error) {
+	start := time.Now()
+	log.Printf("[INFO] cbws: waiting for %s%s", op.GetName(), operationState(op))
+
 	for !op.GetDone() {
 		if err := ctx.Err(); err != nil {
 			return op, fmt.Errorf("waiting for %s: %w", op.GetName(), err)
@@ -38,11 +43,30 @@ func WaitOperation(ctx context.Context, ops longrunningpb.OperationsClient, op *
 			return op, fmt.Errorf("waiting for %s: %w", op.GetName(), err)
 		}
 		op = next
+		log.Printf("[DEBUG] cbws: %s done=%t after %s%s", op.GetName(), op.GetDone(), time.Since(start).Round(time.Second), operationState(op))
 	}
 
 	if opErr := op.GetError(); opErr != nil {
-		return op, fmt.Errorf("%s failed: %s (code %d)", op.GetName(), opErr.GetMessage(), opErr.GetCode())
+		log.Printf("[INFO] cbws: %s failed after %s", op.GetName(), time.Since(start).Round(time.Second))
+		return op, fmt.Errorf("%s failed: %s (code %d)%s", op.GetName(), opErr.GetMessage(), opErr.GetCode(), operationErrorDetails(opErr))
 	}
 
+	log.Printf("[INFO] cbws: %s finished after %s", op.GetName(), time.Since(start).Round(time.Second))
 	return op, nil
+}
+
+// operationState describes the operation metadata for the log, e.g.
+// " state=STATE_PROVISIONING". Only the state is logged, not the machine.
+func operationState(op *longrunningpb.Operation) string {
+	md := op.GetMetadata()
+	if md == nil {
+		return ""
+	}
+
+	var create computepb.CreateMachineMetadata
+	if md.MessageIs(&create) && md.UnmarshalTo(&create) == nil {
+		return " state=" + create.GetState().String()
+	}
+
+	return ""
 }

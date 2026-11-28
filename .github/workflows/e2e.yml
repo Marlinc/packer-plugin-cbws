@@ -45,13 +45,31 @@ jobs:
 
       - name: Build
         working-directory: e2e
+        env:
+          PACKER_LOG: "1"
+          PACKER_LOG_PATH: ${{ runner.temp }}/packer-debug.log
         run: |
           set -o pipefail
-          packer build -color=false -var "machine_name=${MACHINE_NAME}" . | tee build.log
+          packer build -color=false -timestamp-ui -var "machine_name=${MACHINE_NAME}" . | tee build.log
 
       - name: Provisioner ran
         working-directory: e2e
         run: grep -q e2e-provisioner-ran build.log
+
+      - name: API calls and operations
+        if: always()
+        run: |
+          grep -hE '\[(DEBUG|INFO)\] cbws:' "${RUNNER_TEMP}/packer-debug.log" | sed -E 's/^.*\[(DEBUG|INFO)\] cbws: //' || true
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: packer-log-${{ github.run_attempt }}
+          path: |
+            ${{ runner.temp }}/packer-debug.log
+            e2e/build.log
+          retention-days: 7
+          if-no-files-found: ignore
 
       # Packer deletes the machine itself, also when the build fails. This catches a cancelled job.
       - name: Clean up machine

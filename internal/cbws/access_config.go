@@ -17,6 +17,7 @@ import (
 	computesdk "go.cbws.cloud/sdk/cbws/compute/v1alpha1"
 	"go.cbws.cloud/sdk/option"
 	"golang.org/x/oauth2"
+	"google.golang.org/grpc"
 
 	"github.com/marlinc/packer-plugin-cbws/version"
 )
@@ -71,6 +72,7 @@ func UserAgent() string {
 func (c *AccessConfig) ComputeClient(ctx context.Context) (*computesdk.Client, error) {
 	opts := []option.ClientOption{
 		option.WithUserAgent(UserAgent()),
+		option.WithGRPCDialOption(grpc.WithChainUnaryInterceptor(logCalls)),
 	}
 
 	switch {
