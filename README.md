@@ -2,12 +2,11 @@
 
 Packer plugin for building machine images on CBWS compute.
 
-- `cbws-machine` builder: starts a machine, runs your provisioners over SSH and removes the machine afterwards.
+- `cbws-machine` builder: starts a machine, runs your provisioners over SSH, stops the machine, creates an
+  image from its disk and removes the machine afterwards.
 - `cbws-image` data source: looks up an image, or the current image of an image family.
 
-> **Note:** the compute API can't create images yet, so the builder doesn't produce an image for now and
-> `skip_create_image = true` is required. This is useful to develop and test provisioners until image
-> creation is available.
+Not every machine type supports creating images.
 
 ## Installation
 
@@ -44,10 +43,11 @@ data "cbws-image" "ubuntu" {
 }
 
 source "cbws-machine" "ubuntu" {
-  machine_type      = "zones/nl-ein-1/types/g4.2"
-  source_image      = data.cbws-image.ubuntu.name
-  ssh_username      = "ubuntu"
-  skip_create_image = true
+  machine_type = "zones/nl-ein-1/types/g4.2"
+  source_image = data.cbws-image.ubuntu.name
+  ssh_username = "ubuntu"
+  image_name   = "my-app-{{timestamp}}"
+  image_family = "projects/my-project/families/my-app"
 }
 
 build {
@@ -72,9 +72,11 @@ See [`example/`](example) for a complete template.
 | `machine_name` | Defaults to `packer-<uuid>`. |
 | `hostname` | Defaults to the machine name. |
 | `user_data` / `user_data_file` | Cloud-init userdata. The SSH key for Packer is merged into it. |
-| `image_name` | Defaults to `packer-{{timestamp}}`. |
-| `skip_create_image` | Don't create an image. Required for now. |
+| `image_name` | Name of the image, created in the build's project. Defaults to `packer-{{timestamp}}`. |
+| `image_family` | Family to add the image to, e.g. `projects/my-project/families/my-app`. Created if it doesn't exist. |
+| `skip_create_image` | Don't create an image, e.g. to test provisioners. |
 | `state_timeout` | Timeout for machine operations. Defaults to `10m`. |
+| `image_timeout` | Timeout for creating the image. Copying the disk takes minutes per GB. Defaults to `1h`. |
 | `credentials_file`, `access_token`, `compute_endpoint` | Override credentials or the API endpoint. |
 
 All the usual [SSH communicator](https://developer.hashicorp.com/packer/docs/communicators/ssh) options work as well.

@@ -11,6 +11,10 @@ variable "machine_name" {
   type = string
 }
 
+variable "image_name" {
+  type = string
+}
+
 variable "machine_type" {
   type    = string
   default = "zones/nl-ein-1/types/g4.1"
@@ -22,11 +26,11 @@ data "cbws-image" "ubuntu" {
 }
 
 source "cbws-machine" "e2e" {
-  machine_name      = var.machine_name
-  machine_type      = var.machine_type
-  source_image      = data.cbws-image.ubuntu.name
-  ssh_username      = "ubuntu"
-  skip_create_image = true
+  machine_name = var.machine_name
+  machine_type = var.machine_type
+  source_image = data.cbws-image.ubuntu.name
+  ssh_username = "ubuntu"
+  image_name   = var.image_name
 }
 
 build {

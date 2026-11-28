@@ -5,14 +5,21 @@
 package machine
 
 import (
-	"errors"
+	"context"
 	"fmt"
+	"time"
+
+	computesdk "go.cbws.cloud/sdk/cbws/compute/v1alpha1"
+
+	"github.com/marlinc/packer-plugin-cbws/internal/cbws"
 )
 
 // Artifact is an image created by the builder.
 type Artifact struct {
 	ImageName string // e.g. projects/my-project/images/packer-1700000000
 	StateData map[string]interface{}
+
+	client *computesdk.Client
 }
 
 func (*Artifact) BuilderId() string { return BuilderID }
@@ -26,5 +33,8 @@ func (a *Artifact) String() string { return fmt.Sprintf("Image created: %s", a.I
 func (a *Artifact) State(name string) interface{} { return a.StateData[name] }
 
 func (a *Artifact) Destroy() error {
-	return errors.New("deleting images is not supported yet")
+	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Minute)
+	defer cancel()
+
+	return cbws.DeleteImage(ctx, a.client, a.ImageName)
 }

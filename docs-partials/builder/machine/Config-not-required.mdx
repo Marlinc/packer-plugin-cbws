@@ -8,11 +8,18 @@
 
 - `user_data_file` (string) - Path to a file containing cloud-init userdata.
 
-- `image_name` (string) - Name of the resulting image. Defaults to `packer-{{timestamp}}`.
+- `image_name` (string) - Name of the resulting image, without the `projects/<project>/images/`
+  prefix. Defaults to `packer-{{timestamp}}`.
 
-- `skip_create_image` (bool) - Run the build without creating an image. Currently required, as the
-  compute API can't create images yet.
+- `image_family` (string) - Image family to add the image to, e.g.
+  `projects/my-project/families/my-app`. The family is created if it
+  doesn't exist yet.
+
+- `skip_create_image` (bool) - Run the build without creating an image, e.g. to test provisioners.
 
 - `state_timeout` (duration string | ex: "1h5m2s") - Timeout for each machine operation. Defaults to `10m`.
+
+- `image_timeout` (duration string | ex: "1h5m2s") - Timeout for creating the image. Copying the disk can take several
+  minutes per GB. Defaults to `1h`.
 
 <!-- End of code generated from the comments of the Config struct in builder/machine/config.go; -->
