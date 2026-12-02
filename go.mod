@@ -11,7 +11,7 @@ require (
 	go.cbws.cloud/api v0.121.1-0.20261128104047-c53384d374f0
 	go.cbws.cloud/sdk v0.34.0
 	golang.org/x/oauth2 v0.38.0
-	google.golang.org/genproto/googleapis/rpc v0.0.0-20261019180522-ce908d29299b
+	google.golang.org/genproto/googleapis/rpc v0.0.0-20261202194610-22e8acf14972
 	google.golang.org/grpc v1.85.0
 	google.golang.org/protobuf v1.36.12
 	gopkg.in/yaml.v3 v3.0.1
