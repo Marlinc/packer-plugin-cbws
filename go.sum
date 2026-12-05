@@ -411,10 +411,10 @@ github.com/vmihailenco/tagparser/v2 v2.0.0/go.mod h1:Wri+At7QHww0WTrCBeu4J6bNtoV
 github.com/yuin/goldmark v1.4.13/go.mod h1:6yULJ656Px+3vBD8DxQVa3kxgyrAnzto9xy5taEt/CY=
 github.com/zclconf/go-cty-debug v0.0.0-20240509010212-0d6042c53940 h1:4r45xpDWB6ZMSMNJFMOjqrGHynW3DIBuR2H9j0ug+Mo=
 github.com/zclconf/go-cty-debug v0.0.0-20240509010212-0d6042c53940/go.mod h1:CmBdvvj3nqzfzJ6nTCIwDTPZ56aVGvDrmztiO5g3qrM=
-go.cbws.cloud/api v0.121.1-0.20261128104047-c53384d374f0 h1:8IfHd3YDiJqO53Aa5XV+ilevI7xJg29xooUeIfxnDkE=
-go.cbws.cloud/api v0.121.1-0.20261128104047-c53384d374f0/go.mod h1:VZssstYW+/VnlSG9HV0uEaDvvYgaGnbsXu046nfxd+o=
-go.cbws.cloud/sdk v0.34.0 h1:jrsvdtqq57tNabJ+V8ukPFmJqeg5SjXACHogn5keSYc=
-go.cbws.cloud/sdk v0.34.0/go.mod h1:C0SyjwF8TPa7F8YS7qPwdUrHlPNNKrnpuxuAsAHXNKI=
+go.cbws.cloud/api v0.153.0 h1:hW+6F0gENfiBL4XFLNwSTLZw7hYYaDGNrqh2Gg5BDL0=
+go.cbws.cloud/api v0.153.0/go.mod h1:Q1col2h+avOfl+NKYXugXq1xKM8sdQUIW6+iB2VjLqk=
+go.cbws.cloud/sdk v0.36.0 h1:DwT7TZ6NUMw6res3KTlDq8O9qhHViipX00/uGllenTo=
+go.cbws.cloud/sdk v0.36.0/go.mod h1:EcfNHBh01juUFgzuuremuxRxhBCxUVPQYXwDjbr35wc=
 go.opentelemetry.io/auto/sdk v1.2.1 h1:jXsnJ4Lmnqd11kwkBV2LgLoFMZKizbCi5fNZ/ipaZ64=
 go.opentelemetry.io/auto/sdk v1.2.1/go.mod h1:KRTj+aOaElaLi+wW1kO/DZRXwkF4C5xPbEe3ZiIhN7Y=
 go.opentelemetry.io/contrib/detectors/gcp v1.45.0 h1:9jR0ZPRok9ryaOQ2Wx8rg5F7Aon59mxrqbVI60/vlBk=
