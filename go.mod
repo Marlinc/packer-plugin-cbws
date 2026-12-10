@@ -8,7 +8,7 @@ require (
 	github.com/hashicorp/hcl/v2 v2.25.0
 	github.com/hashicorp/packer-plugin-sdk v0.6.14
 	github.com/zclconf/go-cty v1.20.0
-	go.cbws.cloud/api v0.153.0
+	go.cbws.cloud/api v0.163.0
 	go.cbws.cloud/sdk v0.36.0
 	golang.org/x/oauth2 v0.38.0
 	google.golang.org/genproto/googleapis/rpc v0.0.0-20261019180522-ce908d29299b

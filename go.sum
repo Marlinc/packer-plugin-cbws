@@ -413,6 +413,8 @@ github.com/zclconf/go-cty-debug v0.0.0-20240509010212-0d6042c53940 h1:4r45xpDWB6
 github.com/zclconf/go-cty-debug v0.0.0-20240509010212-0d6042c53940/go.mod h1:CmBdvvj3nqzfzJ6nTCIwDTPZ56aVGvDrmztiO5g3qrM=
 go.cbws.cloud/api v0.153.0 h1:hW+6F0gENfiBL4XFLNwSTLZw7hYYaDGNrqh2Gg5BDL0=
 go.cbws.cloud/api v0.153.0/go.mod h1:Q1col2h+avOfl+NKYXugXq1xKM8sdQUIW6+iB2VjLqk=
+go.cbws.cloud/api v0.163.0 h1:cVZgbHtjtZ6PK/lKayXFc0xlI9TaMN0oB+p8/uKf3+M=
+go.cbws.cloud/api v0.163.0/go.mod h1:2Saq1RH36Elr97Q1BIRSEeiKawPADuoBwPJjPYIKQCs=
 go.cbws.cloud/sdk v0.36.0 h1:DwT7TZ6NUMw6res3KTlDq8O9qhHViipX00/uGllenTo=
 go.cbws.cloud/sdk v0.36.0/go.mod h1:EcfNHBh01juUFgzuuremuxRxhBCxUVPQYXwDjbr35wc=
 go.opentelemetry.io/auto/sdk v1.2.1 h1:jXsnJ4Lmnqd11kwkBV2LgLoFMZKizbCi5fNZ/ipaZ64=
