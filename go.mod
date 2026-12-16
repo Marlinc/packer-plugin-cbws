@@ -5,7 +5,7 @@ go 1.26.11
 require (
 	cloud.google.com/go/longrunning v1.5.0
 	github.com/google/uuid v1.6.0
-	github.com/hashicorp/hcl/v2 v2.25.0
+	github.com/hashicorp/hcl/v2 v2.26.0
 	github.com/hashicorp/packer-plugin-sdk v0.6.14
 	github.com/zclconf/go-cty v1.20.0
 	go.cbws.cloud/api v0.163.0
